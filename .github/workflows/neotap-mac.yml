@@ -1,0 +1,121 @@
+name: Build NeoTap Mac
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish the prebuilt app and update feed
+        type: boolean
+        default: false
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+concurrency:
+  group: neotap-release
+  cancel-in-progress: false
+
+jobs:
+  mac-app:
+    runs-on: macos-15
+    timeout-minutes: 25
+    defaults:
+      run:
+        shell: bash
+        working-directory: work/neotap-microphone
+    env:
+      NEOTAP_RELEASE_DIR: ${{ runner.temp }}/neotap-release
+      NEOTAP_PUBLISH: ${{ github.event_name == 'push' || inputs.publish == true }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v7.1.0
+        with:
+          python-version: '3.12'
+      - name: Restore the source on the first release run
+        working-directory: .
+        run: |
+          set -euo pipefail
+          if [ ! -f work/neotap-microphone/build.py ]; then
+            python - <<'PY'
+          from pathlib import Path, PurePosixPath
+          import zipfile
+          with zipfile.ZipFile("NeoTap-Release-Source.zip") as archive:
+              for item in archive.infolist():
+                  path = PurePosixPath(item.filename)
+                  if path.is_absolute() or ".." in path.parts or "\\" in item.filename:
+                      raise ValueError("Unsafe source archive path")
+                  if ".local-signing" in path.parts or path.suffix.lower() in (".pem", ".key"):
+                      raise ValueError("Signing keys must not enter the public source")
+                  if path.parts[0] == ".github":
+                      continue
+                  if path.parts[0] not in ("work", "outputs", "README.md", "LICENSE"):
+                      raise ValueError("Unexpected source archive path")
+                  target = Path(item.filename)
+                  target.parent.mkdir(parents=True, exist_ok=True)
+                  target.write_bytes(archive.read(item))
+          PY
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add work outputs/NeoTap/NeoTap-0.3.0.html README.md LICENSE
+            git rm -- NeoTap-Release-Source.zip
+            git commit -m "Add NeoTap updater source and release tools"
+            git push origin HEAD:main
+          fi
+          echo "NEOTAP_SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+      - name: Check the configured release destination
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python release_tools.py check --repository "$GITHUB_REPOSITORY"
+          if [ "$NEOTAP_PUBLISH" = "true" ]; then
+            test "$(gh api "repos/$GITHUB_REPOSITORY" --jq .private)" = "false"
+            if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+              python release_tools.py check --repository "$GITHUB_REPOSITORY" --tag "$GITHUB_REF_NAME"
+            fi
+          fi
+      - name: Check detection, saved settings and update publishing
+        run: |
+          set -euo pipefail
+          python build.py
+          for suite in core app native noise gestures non-taps updates; do
+            node "test-$suite.cjs"
+          done
+          python -m unittest test_updates -v
+      - name: Assemble the app resources
+        run: |
+          set -euo pipefail
+          python package_browser.py
+          python package_mac.py
+      - name: Compile and check the prebuilt ARM64 app
+        env:
+          NEOTAP_BUILD_ONLY: '1'
+        run: bash "../../outputs/NeoTap-Mac/Build NeoTap.command"
+      - name: Save the prebuilt app
+        uses: actions/upload-artifact@v7.0.2
+        with:
+          name: NeoTap-Mac-prebuilt
+          path: ${{ runner.temp }}/neotap-release/*.app.zip
+          if-no-files-found: error
+      - name: Sign and publish the update
+        if: env.NEOTAP_PUBLISH == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NEOTAP_UPDATE_PRIVATE_KEY: ${{ secrets.NEOTAP_UPDATE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          test -n "$NEOTAP_UPDATE_PRIVATE_KEY" || { echo "Add the existing update signing key as NEOTAP_UPDATE_PRIVATE_KEY in repository secrets."; exit 1; }
+          version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' mac/Info.plist)"
+          tag="v$version"
+          previous="$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=100" --jq 'map(select(.draft == false and .prerelease == false))[0].tag_name // empty')"
+          if [ -n "$previous" ]; then
+            gh release download "$previous" --repo "$GITHUB_REPOSITORY" --pattern appcast.xml --dir "$NEOTAP_RELEASE_DIR"
+          fi
+          archive="$NEOTAP_RELEASE_DIR/NeoTap-$version.app.zip"
+          python release_tools.py appcast --archive "$archive" --download-url "https://github.com/$GITHUB_REPOSITORY/releases/download/$tag/NeoTap-$version.app.zip" --output "$NEOTAP_RELEASE_DIR/appcast.xml"
+          gh release create "$tag" "$archive" "$NEOTAP_RELEASE_DIR/appcast.xml" --repo "$GITHUB_REPOSITORY" --target "$NEOTAP_SOURCE_SHA" --title "NeoTap $version" --notes-file RELEASE_NOTES.md --latest
