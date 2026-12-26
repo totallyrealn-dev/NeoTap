@@ -35,11 +35,11 @@ jobs:
       - uses: actions/setup-python@v7.1.0
         with:
           python-version: '3.12'
-      - name: Restore the source on the first release run
+      - name: Apply a source package when present
         working-directory: .
         run: |
           set -euo pipefail
-          if [ ! -f work/neotap-microphone/build.py ]; then
+          if [ -f NeoTap-Release-Source.zip ]; then
             python - <<'PY'
           from pathlib import Path, PurePosixPath
           import zipfile
