@@ -24,7 +24,6 @@ jobs:
         shell: bash
         working-directory: work/neotap-microphone
     env:
-      NEOTAP_RELEASE_DIR: ${{ runner.temp }}/neotap-release
       NEOTAP_PUBLISH: ${{ github.event_name == 'push' || inputs.publish == true }}
     steps:
       - uses: actions/checkout@v7.0.1
@@ -67,6 +66,7 @@ jobs:
             git push origin HEAD:main
           fi
           echo "NEOTAP_SOURCE_SHA=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "NEOTAP_RELEASE_DIR=$RUNNER_TEMP/neotap-release" >> "$GITHUB_ENV"
       - name: Check the configured release destination
         env:
           GH_TOKEN: ${{ github.token }}
