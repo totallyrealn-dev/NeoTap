@@ -1,4 +1,4 @@
-NeoTap Mac app 0.11.0 — microphone-only, experimental
+NeoTap Mac app 0.11.1 — microphone-only, experimental
 
 This package BUILDS the native Mac app on your Neo. It is not a precompiled app.
 This Codex session is on Windows and cannot run the macOS compiler or your Mac.

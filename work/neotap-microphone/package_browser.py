@@ -6,7 +6,7 @@ import zipfile
 
 source = Path(__file__).resolve().parent
 out = source.parents[1] / 'outputs' / 'NeoTap'
-version = '0.11.0'
+version = '0.11.1'
 name = 'NeoTap-' + version
 page = out / (name + '.html')
 text = page.read_text(encoding='utf-8')

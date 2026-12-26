@@ -20,7 +20,7 @@ for(const frequency of [420,1050,2100,3800]){
   impacts.push({resonanceHz:frequency,expectedImpacts:2,detectedImpacts:run(audio).events.length});
 }
 const report={
-  version:'0.11.0',comparisonVersion:'0.3.0',audioSource:'procedurally synthesized test signals, not laptop recordings',
+  version:'0.11.1',comparisonVersion:'0.3.0',audioSource:'procedurally synthesized test signals, not laptop recordings',
   signalRateHz:C.RATE,noiseFixtureSeconds:9,developmentNoiseCases:before,
   afterNoiseCases:after,positiveControlsOverFan:impacts,
   independentNoiseCases,independentNoiseFalseCandidates,

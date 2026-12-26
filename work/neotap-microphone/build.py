@@ -2,7 +2,7 @@
 from pathlib import Path
 
 source = Path(__file__).resolve().parent
-version = '0.11.0'
+version = '0.11.1'
 output = source.parents[1] / 'outputs' / 'NeoTap' / 'NeoTap.html'
 page = (source / 'index.template.html').read_text(encoding='utf-8')
 actions = [('none', 'Do nothing'), ('desktopLeft', 'Previous desktop'),

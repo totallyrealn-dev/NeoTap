@@ -14,7 +14,7 @@ assert '/* APP_CODE */' not in html
 files = {name: source / 'mac' / name for name in [
     'main.swift', 'StartupPolicy.swift', 'ApplicationActions.swift', 'UpdateSupport.swift',
     'NeoTapUpdater.swift', 'native-engine.js', 'Info.plist', 'UpdateConfiguration.json',
-    'Sparkle.lock.json', 'Fetch Sparkle.command', 'Build NeoTap.command', 'README.txt']}
+    'Sparkle.lock.json', 'Sparkle-LICENSE.txt', 'Fetch Sparkle.command', 'Build NeoTap.command', 'README.txt']}
 files['core.js'] = source / 'core.js'
 for name, path in files.items():
     (out / name).write_text(path.read_text(encoding='utf-8'), encoding='utf-8', newline='\n')
@@ -24,7 +24,7 @@ info = plistlib.loads((out / 'Info.plist').read_bytes())
 assert info['CFBundleExecutable'] == 'NeoTap'
 assert info['LSUIElement'] is True
 assert info['NSMicrophoneUsageDescription']
-status = {'version': '0.11.0', 'packageType': 'macOS native source and local builder',
+status = {'version': '0.11.1', 'packageType': 'macOS native source and local builder',
           'signalProcessingChecksPassed': 15, 'browserFlowChecksPassed': 15, 'nativeProtocolChecksPassed': 31,
           'gestureTimingChecksPassed':14,'controlModes':['corners','anywhere'],
           'anywhereGestures':['single','double','triple','quadruple'],
@@ -52,7 +52,7 @@ status.update({'updater': 'Sparkle 2.11.1; authenticated prebuilt app downloads'
                'updateUIProtocolChecksPassed': 10, 'releasePublisherChecksPassed': 12,
                'privateSigningKeyPackaged': False})
 (out / 'validation.json').write_text(json.dumps(status, indent=2) + '\n', encoding='utf-8', newline='\n')
-(out / 'noise-validation.json').write_bytes((project / 'outputs' / 'NeoTap' / 'noise-validation-0.11.0.json').read_bytes())
+(out / 'noise-validation.json').write_bytes((project / 'outputs' / 'NeoTap' / 'noise-validation-0.11.1.json').read_bytes())
 with zipfile.ZipFile(out / 'NeoTap-Mac.zip', 'w', zipfile.ZIP_DEFLATED) as archive:
     payload_names = sorted([*files, 'AppIcon.icns', 'NeoTap.html', 'validation.json','noise-validation.json'])
     for name in payload_names:

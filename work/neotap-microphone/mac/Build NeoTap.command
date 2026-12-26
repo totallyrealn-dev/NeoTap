@@ -33,7 +33,7 @@ if [ -n "$feed_url" ] && [ -n "$public_key" ]; then
   /usr/bin/plutil -insert SUFeedURL -string "$feed_url" "$bundle/Contents/Info.plist"
   /usr/bin/plutil -insert SUPublicEDKey -string "$public_key" "$bundle/Contents/Info.plist"
 fi
-for asset in NeoTap.html core.js native-engine.js AppIcon.icns; do
+for asset in NeoTap.html core.js native-engine.js AppIcon.icns Sparkle-LICENSE.txt; do
   /bin/cp "$source_dir/$asset" "$bundle/Contents/Resources/$asset"
 done
 

@@ -14,7 +14,7 @@ for pattern in ("*.py", "*.js", "*.cjs"):
 for name in ("index.template.html", ".gitignore", "README-browser.txt", "README-project.md", "PUBLISHING.md", "RELEASE_NOTES.md", "LICENSE"):
     files["work/neotap-microphone/" + name] = source / name
 for path in (source / "mac").iterdir():
-    if path.is_file() and (path.suffix in (".swift", ".js", ".plist", ".json", ".command", ".icns") or path.name == "README.txt"):
+    if path.is_file() and (path.suffix in (".swift", ".js", ".plist", ".json", ".command", ".icns") or path.name in ("README.txt", "Sparkle-LICENSE.txt")):
         files["work/neotap-microphone/mac/" + path.name] = path
 files[".github/workflows/neotap-mac.yml"] = project / ".github/workflows/neotap-mac.yml"
 files["outputs/NeoTap/NeoTap-0.3.0.html"] = project / "outputs/NeoTap/NeoTap-0.3.0.html"

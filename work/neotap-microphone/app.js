@@ -279,7 +279,7 @@
   }
   function updateSummary() {
     const summary = {
-      app:nativeApp?'NeoTap Mac 0.11.0':'NeoTap microphone experiment 0.11.0',
+      app:nativeApp?'NeoTap Mac 0.11.1':'NeoTap microphone experiment 0.11.1',
       controlMode:state.controlMode,anywhereGestures:state.gestureCounts,
       trainingAutoSave:true,
       ignoredSoundGroups:Object.fromEntries(C.IGNORE_KINDS.map(k=>[k,state.ignoredSounds.filter(s=>s.kind===k).length])),

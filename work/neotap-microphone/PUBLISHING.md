@@ -27,8 +27,8 @@ published Mac release must finish before this feed can serve updates.
    computer. Keep this same key for subsequent releases. It is deliberately
    excluded from the source export, app and builder ZIPs.
 5. Run **Build NeoTap Mac** with **Publish** enabled, or push a tag matching the
-   app version (for example `v0.11.0`). A normal manual build leaves Publish off.
-6. Download `NeoTap-0.11.0.app.zip`, quit the existing NeoTap, unzip and replace
+   app version (for example `v0.11.1`). A normal manual build leaves Publish off.
+6. Download `NeoTap-0.11.1.app.zip`, quit the existing NeoTap, unzip and replace
    `~/Applications/NeoTap.app`, then open it. Keep its exact name and location.
    The new Updates panel must show the configured feed as connected.
 

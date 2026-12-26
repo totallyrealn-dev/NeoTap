@@ -1,4 +1,4 @@
-NeoTap microphone experiment 0.11.0
+NeoTap microphone experiment 0.11.1
 
 This is a microphone-only calibration test for a Windows or Mac laptop.
 It recognizes acoustic patterns, not physical touch coordinates.
@@ -28,10 +28,10 @@ TRY ANYWHERE
 
 START THIS VERSION
 1. Stop the microphone in any old NeoTap tab and close that tab.
-2. Open NeoTap-0.11.0.html in your normal desktop browser. On Windows, use your
+2. Open NeoTap-0.11.1.html in your normal desktop browser. On Windows, use your
    installed Chrome or Edge. On Mac, use a current browser that permits local
    microphone access.
-3. Check that the heading begins "Version 0.11.0" and says Corners + Anywhere.
+3. Check that the heading begins "Version 0.11.1" and says Corners + Anywhere.
 4. Click Start microphone and approve its normal microphone request yourself.
 5. Stay quiet for the three-second room measurement. Leave your fan running at
    its normal level; the detector needs to learn the real background.
@@ -62,6 +62,9 @@ TRAIN AND TEST
 4. Click Check my training, then Start fresh test. Follow the twenty prompts.
 5. Click Copy results. On Windows use Ctrl+C/Ctrl+V; on Mac use Command+C/Command+V
    if the browser asks you to copy the selected text manually.
+
+WHAT CHANGED IN 0.11.1
+The native app package includes the updater library's license notices.
 
 WHAT CHANGED IN 0.11.0
 The Mac app now has an updater and backups of existing actions/settings before
