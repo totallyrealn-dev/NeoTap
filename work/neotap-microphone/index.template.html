@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark light">
+  <title>NeoTap 0.11.0 · Corners and Anywhere</title>
+  <style>
+    :root { --bg:#101222; --surface:#1b1e32; --ink:#f0f0ff; --muted:#b6b9d4; --line:#393d58; --accent:#9898ff; --accent-ink:#101128; --good:#82d5ba; --warning:#f4ce8b; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); }
+    main { max-width:1040px; margin:auto; padding:36px 24px 50px; }
+    header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; margin-bottom:24px; }
+    h1 { font-size:clamp(32px,5vw,48px); line-height:1.1; margin:0 0 6px; letter-spacing:-.045em; }
+    h2 { font-size:21px; line-height:1.3; margin:0 0 8px; }
+    h3 { font-size:16px; margin:0 0 6px; }
+    p { margin:0 0 12px; }
+    .muted, small { color:var(--muted); }
+    .eyebrow { font-size:12px; text-transform:uppercase; letter-spacing:.11em; color:var(--accent); margin-bottom:10px; font-weight:700; }
+    .pill { border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:13px; display:inline-flex; gap:8px; align-items:center; }
+    .pill i { width:9px; height:9px; background:var(--muted); border-radius:50%; }
+    .pill.on i { background:var(--good); }
+    .intro { max-width:760px; margin-bottom:22px; }
+    .intro strong { color:var(--warning); }
+    .layout { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:18px; align-items:start; }
+    .panel { padding:22px; background:var(--surface); border:1px solid var(--line); border-radius:18px; margin-bottom:18px; min-width:0; }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0; }
+    button,select { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:10px; padding:10px 15px; cursor:pointer; min-height:44px; }
+    select { width:100%; background:var(--bg); margin-top:6px; }
+    .check { display:flex;align-items:center;gap:9px;margin:12px 0; }
+    .check input { accent-color:var(--accent);width:18px;height:18px; }
+    .mapping { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+    .review { border:1px solid var(--warning);padding:14px;border-radius:12px;margin-top:12px; }
+    button:hover:enabled { border-color:var(--accent); }
+    button:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    button:disabled { cursor:default; opacity:.45; }
+    .primary { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); font-weight:650; }
+    .secondary { font-size:14px; padding:8px 12px; }
+    .meter { background:var(--bg); height:12px; border-radius:10px; position:relative; overflow:hidden; margin:12px 0 6px; }
+    #levelFill { width:0; height:100%; background:var(--accent); }
+    #thresholdMark { width:3px; height:100%; position:absolute; left:50%; top:0; background:var(--warning); }
+    #levelLabel { font-size:13px; min-height:20px; font-variant-numeric:tabular-nums; }
+    label { display:block; }
+    input[type=range] { width:100%; accent-color:var(--accent); margin:12px 0 4px; }
+    .zones { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 12px; }
+    .zone { text-align:left; padding:14px; }
+    .zone span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+    .zone[aria-pressed=true] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent); }
+    .zone.other { grid-column:1/-1; }
+    .status { min-height:48px; padding:12px 14px; border-radius:10px; background:var(--bg); margin:12px 0; overflow-wrap:anywhere; }
+    #liveResult { font-size:30px; font-weight:650; letter-spacing:-.02em; margin:12px 0 4px; min-height:45px; }
+    .screen { aspect-ratio:1.7; border:2px solid var(--line); border-radius:12px; position:relative; margin-top:18px; overflow:hidden; background:var(--bg); }
+    .screen .caption { position:absolute; inset:45% 0 auto; text-align:center; font-size:11px; letter-spacing:.11em; color:var(--muted); }
+    .dot { position:absolute; width:29px; height:29px; border:2px solid var(--line); border-radius:50%; }
+    .dot.tl { top:14px;left:14px; } .dot.tr { top:14px;right:14px; } .dot.bl { bottom:14px;left:14px; } .dot.br { bottom:14px;right:14px; }
+    .dot.active { background:var(--accent); border-color:var(--accent); }
+    .dot.anywhere { width:58px;height:58px;left:50%;top:50%;transform:translate(-50%,-50%); }
+    .metric { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums; margin:12px 0 2px; }
+    .progress { width:100%; height:8px; border-radius:10px; background:var(--bg); overflow:hidden; margin:12px 0; }
+    .progress > div { height:100%; width:0; background:var(--accent); }
+    .cue { padding:16px; border:1px dashed var(--accent); border-radius:12px; margin:14px 0; }
+    #testCue { font-size:23px; font-weight:600; }
+    .results { display:grid; gap:8px; margin:14px 0; }
+    .result-row { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line); padding:7px 0; }
+    .small { font-size:13px; }
+    details { margin-top:14px; }
+    summary { cursor:pointer; color:var(--muted); }
+    #summaryText { width:100%; margin-top:12px; min-height:190px; resize:vertical; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:12px; border-radius:8px; }
+    footer { font-size:13px; color:var(--muted); max-width:820px; }
+    [hidden] { display:none!important; }
+    @media(max-width:740px) { .layout { grid-template-columns:1fr; } main { padding:24px 16px; } .panel { padding:18px; } }
+    @media(prefers-color-scheme:light) { :root { --bg:#f2f2fb; --surface:#fff; --ink:#1b1d36; --muted:#575c7a; --line:#d5d8e9; --accent:#6565e6; --accent-ink:#fff; --good:#24785f; --warning:#855508; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">Version 0.11.0 · Corners + Anywhere</div><h1>NeoTap</h1><p class="muted">Keep your corners, or use single, double, triple and quadruple taps anywhere.</p></div>
+    <div id="micBadge" class="pill"><i aria-hidden="true"></i><span id="micBadgeText">Microphone off</span></div>
+  </header>
+  <p class="intro" id="introText"><strong>Experimental.</strong> This tests whether tap sounds carry enough information. Background levels and their sound pattern are now tracked continuously; candidates must pass a short-impact filter. Keep your laptop on one steady surface and use its built-in microphone.</p>
+  <div class="panel"><label for="tapMode"><strong>Tap controls</strong></label><select id="tapMode"><option value="corners">Corners — use my corner controls</option><option value="anywhere">Anywhere — single, double, triple and quadruple taps</option></select><p class="muted small">Switching modes pauses live feedback and keeps the corner training in this session.</p></div>
+  <div class="layout">
+    <div>
+      <section class="panel" aria-labelledby="startHeading">
+        <h2 id="startHeading">1. Listen to the room</h2>
+        <p class="muted">Start the microphone, then stay quiet for three seconds. Leave the fan running normally so NeoTap can learn that background. The noise floor keeps adapting afterward.</p>
+        <div class="row"><button class="primary" id="startMic">Start microphone</button><button id="stopMic" disabled>Stop microphone</button></div>
+        <div id="micStatus" class="status" role="status" aria-live="polite">Ready when you are. Nothing is listening yet.</div>
+        <div class="meter" aria-hidden="true"><div id="levelFill"></div><div id="thresholdMark"></div></div>
+        <div id="levelLabel" class="muted">Microphone level will appear here.</div>
+        <div id="noiseStatus" class="muted small" role="status">Background rejection: waiting for microphone.</div>
+        <div class="row"><button id="quietAgain" class="secondary" disabled>Measure room again</button></div>
+        <label for="threshold">Detection threshold: <output id="thresholdValue">16 dB above room noise</output></label>
+        <input id="threshold" type="range" min="6" max="24" step="1" value="16">
+        <p class="muted small">Lower hears softer sounds. If taps are missed, lower this instead of tapping harder.</p>
+      </section>
+      <section class="panel" id="nonTapPanel" aria-labelledby="nonTapHeading">
+        <h2 id="nonTapHeading">Teach sounds to ignore</h2>
+        <p class="muted">This works in both Corners and Anywhere. Teach your fan first, then keyboard sounds and mouth pops. A sound similar to a saved example is rejected before taps are counted.</p>
+        <label for="ignoreKind">Sounds you are teaching</label>
+        <select id="ignoreKind"><option value="fan">Fan / background</option><option value="keyboard">Keyboard / mouse</option><option value="mouth">Mouth pops / speech</option><option value="other">Other noises</option></select>
+        <p class="muted small" id="ignoredCount">0 / 64 different examples in this group · 0 saved overall</p>
+        <div class="row"><button id="recordNonTap" disabled>Teach sounds</button><button id="finishIgnoring" class="secondary" disabled>Done teaching</button></div>
+        <div class="row"><button id="undoIgnored" class="secondary" disabled>Undo last ignored sound</button><button id="clearIgnoredGroup" class="secondary" disabled>Clear this group</button></div>
+        <div id="ignoreStatus" class="status" role="status" aria-live="polite">Start the microphone, select a group, then click Teach sounds. Do not tap the display while teaching noises.</div>
+        <p class="muted small">Up to 64 different examples per group, 256 overall. Similar examples do not fill the count repeatedly. Leave a second between sounds; click Done teaching when finished. Saved Other sounds from corner training also help reject non-taps.</p>
+      </section>
+      <section class="panel" id="anywhereHelp" hidden aria-labelledby="anywhereHeading"><h2 id="anywhereHeading">2. Tap anywhere</h2><p>Teach the sounds to ignore above, then click <strong>Start live feedback</strong>. Tap gently anywhere 1–4 times, about 0.2–0.5 seconds apart.</p><p class="muted small">No corner training is needed. One, two or three taps finish after a half-second pause; four finish immediately. Each sequence produces only its final result. Both the noise filter and saved non-tap examples stay active.</p></section>
+      <section class="panel" id="cornerTeachPanel" aria-labelledby="teachHeading">
+        <h2 id="teachHeading">2. Teach the corners</h2>
+        <p class="muted">Select a corner, click Record once, then gently tap that corner of the <strong>actual display</strong> eight times. Leave one second between taps. Sounds that pass the noise filter count automatically. For broader non-tap teaching, use Teach sounds to ignore above; its groups are not limited to eight.</p>
+        <p class="small"><strong>No Keep button. Recording pauses after eight examples. Use Undo last if an unwanted sound gets through.</strong></p>
+        <div class="zones" id="zones" role="group" aria-label="Training sound">
+          <button class="zone" data-label="tl" aria-pressed="true" disabled>Top left<span id="count-tl">0 / 8 taps</span></button>
+          <button class="zone" data-label="tr" aria-pressed="false" disabled>Top right<span id="count-tr">0 / 8 taps</span></button>
+          <button class="zone" data-label="bl" aria-pressed="false" disabled>Bottom left<span id="count-bl">0 / 8 taps</span></button>
+          <button class="zone" data-label="br" aria-pressed="false" disabled>Bottom right<span id="count-br">0 / 8 taps</span></button>
+          <button class="zone other" data-label="noise" aria-pressed="false" disabled>Other sounds<span id="count-noise">0 / 8 sounds · typing, speaking, ordinary desk noises</span></button>
+        </div>
+        <div class="row"><button class="primary" id="record" disabled>Record top left</button><button id="cancel" disabled>Cancel</button><button class="secondary" id="undoLast" disabled>Undo last</button><button class="secondary" id="resetLabel" disabled>Redo selected sound</button></div>
+        <div class="progress" aria-hidden="true"><div id="trainingProgress"></div></div>
+        <div id="trainingStatus" class="status" role="status" aria-live="polite">Start the microphone first.</div>
+        <div class="row"><button id="buildModel" disabled>Check my training</button><button id="clearAll" class="secondary" disabled>Clear training</button></div>
+        <p id="practiceResult" class="muted small">All four corners and Other sounds need eight examples each.</p>
+      </section>
+    </div>
+    <div>
+      <section class="panel" id="nativeUpdates" hidden aria-labelledby="updatesHeading">
+        <h2 id="updatesHeading">Updates</h2>
+        <p id="installedVersion" class="muted small"></p>
+        <label class="check"><input id="automaticUpdates" type="checkbox" disabled>Automatically check for and download updates</label>
+        <div class="row"><button id="checkUpdates" disabled>Check for Updates…</button><button id="openUpdateBackups" class="secondary">Open settings backups</button></div>
+        <div id="updateStatus" class="status" role="status" aria-live="polite">Checking update setup…</div>
+        <p class="muted small">Updates keep your chosen apps, tap actions, training and startup settings. A settings backup is made before installation.</p>
+      </section>
+      <section class="panel" id="nativeStartup" hidden aria-labelledby="startupHeading">
+        <h2 id="startupHeading">Startup</h2>
+        <label class="check"><input id="launchAtLogin" type="checkbox">Open NeoTap when I log in</label>
+        <label class="check"><input id="listenOnLaunch" type="checkbox">Start listening automatically when NeoTap opens</label>
+        <p class="muted small">The Mac app measures room noise at each start. Corners needs saved training; Anywhere needs no corner training. Mac actions follow your saved Enable Mac actions setting.</p>
+        <div id="startupStatus" class="status" role="status" aria-live="polite">Checking startup settings…</div>
+        <button id="openLoginSettings" class="secondary" hidden>Open Login Items settings…</button>
+      </section>
+      <section class="panel" id="nativeActions" hidden aria-labelledby="actionsHeading">
+        <h2 id="actionsHeading">Mac actions</h2>
+        <p class="muted" id="actionsHelp">Choose an action for each corner, then start live listening. Desktop switching needs at least two Spaces in Mission Control and uses the standard Control + arrow shortcuts.</p>
+        <p class="muted small">To launch an app, choose <strong>Open an app…</strong> in an action menu and pick an installed .app. Your app becomes an option in every action menu. Choosing an app pauses listening; start it again when ready.</p>
+        <div class="row"><button id="allowMacControl">Allow Mac control…</button><span id="macAccess" class="small muted">Checking Accessibility permission…</span></div>
+        <div class="mapping" id="cornerMappings">
+          <label>Top left<select data-action-for="tl"><!-- ACTION_OPTIONS --></select></label>
+          <label>Top right<select data-action-for="tr"><!-- ACTION_OPTIONS --></select></label>
+          <label>Bottom left<select data-action-for="bl"><!-- ACTION_OPTIONS --></select></label>
+          <label>Bottom right<select data-action-for="br"><!-- ACTION_OPTIONS --></select></label>
+        </div>
+        <div class="mapping" id="anywhereMappings" hidden><label>Single tap<select data-gesture-for="single"><!-- ACTION_OPTIONS --></select></label><label>Double tap<select data-gesture-for="double"><!-- ACTION_OPTIONS --></select></label><label>Triple tap<select data-gesture-for="triple"><!-- ACTION_OPTIONS --></select></label><label>Quadruple tap<select data-gesture-for="quadruple"><!-- ACTION_OPTIONS --></select></label></div>
+        <label class="check"><input id="enableActions" type="checkbox">Enable Mac actions during live listening</label>
+        <label class="check" id="cornerDoubleTapRow"><input id="doubleTap" type="checkbox" checked>Require two matching corner taps, about 0.3–1.5 seconds apart</label>
+        <label for="testAction">Test an action without using the microphone</label><select id="testAction"><!-- ACTION_OPTIONS --></select>
+        <div class="row"><button id="testMacAction">Test selected action</button></div>
+        <div id="nativeStatus" class="status" role="status" aria-live="polite">Mac actions are paused until you enable them.</div>
+        <p class="muted small" id="profileStatus">Training will be saved on this Mac.</p>
+      </section>
+      <section class="panel" id="cornerTestPanel" aria-labelledby="testHeading">
+        <h2 id="testHeading">3. Test brand-new sounds</h2>
+        <p class="muted">Twenty mixed trials. These sounds are never added to training. Rejected corner taps count as misses.</p>
+        <div class="row"><button class="primary" id="startTest" disabled>Start fresh test</button><button id="nextTrial" disabled>Record this trial</button></div>
+        <div id="testPrompt" class="cue" hidden><div class="muted small" id="trialNumber"></div><div id="testCue"></div><p class="muted small" id="testInstruction"></p></div>
+        <div id="testStatus" class="status" role="status" aria-live="polite">Check your training to unlock this test.</div>
+        <div id="testResults" class="results"></div>
+        <p id="testConclusion" class="muted small">A training score alone cannot show whether this works on your Mac.</p>
+      </section>
+      <section class="panel" aria-labelledby="liveHeading">
+        <h2 id="liveHeading">4. Try live feedback</h2>
+        <p class="muted" id="liveHelp">Shows accepted taps on this page. Unfamiliar or ambiguous sounds are ignored.</p>
+        <div class="row"><button id="live" disabled>Start live feedback</button><button class="secondary" id="pauseLive" disabled>Pause</button></div>
+        <div id="liveResult" aria-live="polite">Not trained</div>
+        <div id="liveReason" class="muted small">No sounds are being classified.</div>
+        <div class="screen" aria-hidden="true"><span class="caption" id="screenCaption">PAGE FEEDBACK ONLY</span><i class="dot tl" data-dot="tl"></i><i class="dot tr" data-dot="tr"></i><i class="dot bl" data-dot="bl"></i><i class="dot br" data-dot="br"></i><i class="dot anywhere" id="anywhereDot" hidden></i></div>
+        <div class="row"><button id="copyResults" class="secondary">Copy results</button></div>
+        <p id="copyStatus" class="muted small"></p>
+        <details id="summaryDetails"><summary>Results text</summary><textarea id="summaryText" readonly aria-label="Results to copy"></textarea></details>
+      </section>
+    </div>
+  </div>
+  <footer><p id="privacyHelp">Microphone access starts only when you click Start. Processing stays in this tab; no audio files are saved or uploaded. Stop, close the page, or switch away to release the microphone. Training stays in memory for this session.</p><p id="footerHelp">Independent prototype, not an official LidTap release. Tap gently near the bezel. If the corners sound alike, the honest result is that microphone-only corner detection does not work reliably on this setup.</p></footer>
+</main>
+<script>
+/* CORE_CODE */
+</script>
+<script>
+/* APP_CODE */
+</script>
+</body>
+</html>

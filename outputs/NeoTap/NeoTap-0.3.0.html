@@ -1,0 +1,759 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' blob:; style-src 'unsafe-inline'; img-src data:; connect-src 'none'; worker-src blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="dark light">
+  <title>NeoTap 0.3.0 · tap calibration</title>
+  <style>
+    :root { --bg:#101222; --surface:#1b1e32; --ink:#f0f0ff; --muted:#b6b9d4; --line:#393d58; --accent:#9898ff; --accent-ink:#101128; --good:#82d5ba; --warning:#f4ce8b; font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--ink); }
+    main { max-width:1040px; margin:auto; padding:36px 24px 50px; }
+    header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:18px; margin-bottom:24px; }
+    h1 { font-size:clamp(32px,5vw,48px); line-height:1.1; margin:0 0 6px; letter-spacing:-.045em; }
+    h2 { font-size:21px; line-height:1.3; margin:0 0 8px; }
+    h3 { font-size:16px; margin:0 0 6px; }
+    p { margin:0 0 12px; }
+    .muted, small { color:var(--muted); }
+    .eyebrow { font-size:12px; text-transform:uppercase; letter-spacing:.11em; color:var(--accent); margin-bottom:10px; font-weight:700; }
+    .pill { border:1px solid var(--line); border-radius:999px; padding:6px 12px; font-size:13px; display:inline-flex; gap:8px; align-items:center; }
+    .pill i { width:9px; height:9px; background:var(--muted); border-radius:50%; }
+    .pill.on i { background:var(--good); }
+    .intro { max-width:760px; margin-bottom:22px; }
+    .intro strong { color:var(--warning); }
+    .layout { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(0,1fr); gap:18px; align-items:start; }
+    .panel { padding:22px; background:var(--surface); border:1px solid var(--line); border-radius:18px; margin-bottom:18px; min-width:0; }
+    .row { display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin:14px 0; }
+    button,select { font:inherit; color:var(--ink); background:transparent; border:1px solid var(--line); border-radius:10px; padding:10px 15px; cursor:pointer; min-height:44px; }
+    select { width:100%; background:var(--bg); margin-top:6px; }
+    .check { display:flex;align-items:center;gap:9px;margin:12px 0; }
+    .check input { accent-color:var(--accent);width:18px;height:18px; }
+    .mapping { display:grid;grid-template-columns:1fr 1fr;gap:12px; }
+    .review { border:1px solid var(--warning);padding:14px;border-radius:12px;margin-top:12px; }
+    button:hover:enabled { border-color:var(--accent); }
+    button:focus-visible, input:focus-visible { outline:3px solid var(--accent); outline-offset:3px; }
+    button:disabled { cursor:default; opacity:.45; }
+    .primary { color:var(--accent-ink); background:var(--accent); border-color:var(--accent); font-weight:650; }
+    .secondary { font-size:14px; padding:8px 12px; }
+    .meter { background:var(--bg); height:12px; border-radius:10px; position:relative; overflow:hidden; margin:12px 0 6px; }
+    #levelFill { width:0; height:100%; background:var(--accent); }
+    #thresholdMark { width:3px; height:100%; position:absolute; left:50%; top:0; background:var(--warning); }
+    #levelLabel { font-size:13px; min-height:20px; font-variant-numeric:tabular-nums; }
+    label { display:block; }
+    input[type=range] { width:100%; accent-color:var(--accent); margin:12px 0 4px; }
+    .zones { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin:16px 0 12px; }
+    .zone { text-align:left; padding:14px; }
+    .zone span { display:block; font-size:13px; color:var(--muted); margin-top:2px; }
+    .zone[aria-pressed=true] { border-color:var(--accent); background:color-mix(in srgb,var(--accent) 13%,transparent); }
+    .zone.other { grid-column:1/-1; }
+    .status { min-height:48px; padding:12px 14px; border-radius:10px; background:var(--bg); margin:12px 0; overflow-wrap:anywhere; }
+    #liveResult { font-size:30px; font-weight:650; letter-spacing:-.02em; margin:12px 0 4px; min-height:45px; }
+    .screen { aspect-ratio:1.7; border:2px solid var(--line); border-radius:12px; position:relative; margin-top:18px; overflow:hidden; background:var(--bg); }
+    .screen .caption { position:absolute; inset:45% 0 auto; text-align:center; font-size:11px; letter-spacing:.11em; color:var(--muted); }
+    .dot { position:absolute; width:29px; height:29px; border:2px solid var(--line); border-radius:50%; }
+    .dot.tl { top:14px;left:14px; } .dot.tr { top:14px;right:14px; } .dot.bl { bottom:14px;left:14px; } .dot.br { bottom:14px;right:14px; }
+    .dot.active { background:var(--accent); border-color:var(--accent); }
+    .metric { font-size:24px; font-weight:650; font-variant-numeric:tabular-nums; margin:12px 0 2px; }
+    .progress { width:100%; height:8px; border-radius:10px; background:var(--bg); overflow:hidden; margin:12px 0; }
+    .progress > div { height:100%; width:0; background:var(--accent); }
+    .cue { padding:16px; border:1px dashed var(--accent); border-radius:12px; margin:14px 0; }
+    #testCue { font-size:23px; font-weight:600; }
+    .results { display:grid; gap:8px; margin:14px 0; }
+    .result-row { display:flex; justify-content:space-between; gap:10px; border-bottom:1px solid var(--line); padding:7px 0; }
+    .small { font-size:13px; }
+    details { margin-top:14px; }
+    summary { cursor:pointer; color:var(--muted); }
+    #summaryText { width:100%; margin-top:12px; min-height:190px; resize:vertical; background:var(--bg); color:var(--ink); border:1px solid var(--line); padding:12px; border-radius:8px; }
+    footer { font-size:13px; color:var(--muted); max-width:820px; }
+    [hidden] { display:none!important; }
+    @media(max-width:740px) { .layout { grid-template-columns:1fr; } main { padding:24px 16px; } .panel { padding:18px; } }
+    @media(prefers-color-scheme:light) { :root { --bg:#f2f2fb; --surface:#fff; --ink:#1b1d36; --muted:#575c7a; --line:#d5d8e9; --accent:#6565e6; --accent-ink:#fff; --good:#24785f; --warning:#855508; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <div><div class="eyebrow">Version 0.3.0 · manual confirmation only</div><h1>NeoTap</h1><p class="muted">Can your laptop tell its screen corners apart by sound?</p></div>
+    <div id="micBadge" class="pill"><i aria-hidden="true"></i><span id="micBadgeText">Microphone off</span></div>
+  </header>
+  <p class="intro" id="introText"><strong>Experimental.</strong> This tests whether tap sounds carry enough information. It does not add a touchscreen or control other Mac apps. Keep your Mac on one steady surface, use its built-in microphone, and pause music during training.</p>
+  <div class="layout">
+    <div>
+      <section class="panel" aria-labelledby="startHeading">
+        <h2 id="startHeading">1. Listen to the room</h2>
+        <p class="muted">Start the microphone, then stay quiet for three seconds.</p>
+        <div class="row"><button class="primary" id="startMic">Start microphone</button><button id="stopMic" disabled>Stop microphone</button></div>
+        <div id="micStatus" class="status" role="status" aria-live="polite">Ready when you are. Nothing is listening yet.</div>
+        <div class="meter" aria-hidden="true"><div id="levelFill"></div><div id="thresholdMark"></div></div>
+        <div id="levelLabel" class="muted">Microphone level will appear here.</div>
+        <div class="row"><button id="quietAgain" class="secondary" disabled>Measure room again</button></div>
+        <label for="threshold">Detection threshold: <output id="thresholdValue">16 dB above room noise</output></label>
+        <input id="threshold" type="range" min="6" max="24" step="1" value="16">
+        <p class="muted small">Lower hears softer sounds. If taps are missed, lower this instead of tapping harder.</p>
+      </section>
+      <section class="panel" aria-labelledby="teachHeading">
+        <h2 id="teachHeading">2. Teach the corners</h2>
+        <p class="muted">Select a corner, click Record, then gently tap that corner of the <strong>actual display</strong> once. Review the captured candidate and choose Keep or Discard. Click Record again for each new example.</p>
+        <p class="small"><strong>Automatic saving is off permanently. The saved counter only increases when you choose Keep this sound.</strong></p>
+        <div class="zones" id="zones" role="group" aria-label="Training sound">
+          <button class="zone" data-label="tl" aria-pressed="true" disabled>Top left<span id="count-tl">0 / 8 taps</span></button>
+          <button class="zone" data-label="tr" aria-pressed="false" disabled>Top right<span id="count-tr">0 / 8 taps</span></button>
+          <button class="zone" data-label="bl" aria-pressed="false" disabled>Bottom left<span id="count-bl">0 / 8 taps</span></button>
+          <button class="zone" data-label="br" aria-pressed="false" disabled>Bottom right<span id="count-br">0 / 8 taps</span></button>
+          <button class="zone other" data-label="noise" aria-pressed="false" disabled>Other sounds<span id="count-noise">0 / 8 sounds · typing, speaking, ordinary desk noises</span></button>
+        </div>
+        <div class="row"><button class="primary" id="record" disabled>Record top left</button><button id="cancel" disabled>Cancel</button><button class="secondary" id="resetLabel" disabled>Redo selected sound</button></div>
+        <div class="progress" aria-hidden="true"><div id="trainingProgress"></div></div>
+        <div id="trainingStatus" class="status" role="status" aria-live="polite">Start the microphone first.</div>
+        <div id="soundReview" class="review" hidden><p id="reviewPrompt"></p><div class="row"><button id="keepSound" disabled>Keep this sound</button><button id="discardSound" disabled>Discard · not my tap</button></div></div>
+        <div class="row"><button id="buildModel" disabled>Check my training</button><button id="clearAll" class="secondary" disabled>Clear training</button></div>
+        <p id="practiceResult" class="muted small">All four corners and Other sounds need eight examples each.</p>
+      </section>
+    </div>
+    <div>
+      <section class="panel" id="nativeActions" hidden aria-labelledby="actionsHeading">
+        <h2 id="actionsHeading">Mac actions</h2>
+        <p class="muted">Choose an action for each corner, then start live listening. Desktop switching needs at least two Spaces in Mission Control and uses the standard Control + arrow shortcuts.</p>
+        <div class="row"><button id="allowMacControl">Allow Mac control…</button><span id="macAccess" class="small muted">Checking Accessibility permission…</span></div>
+        <div class="mapping">
+          <label>Top left<select data-action-for="tl"><option value="none">Do nothing</option><option value="desktopLeft">Previous desktop</option><option value="desktopRight">Next desktop</option><option value="missionControl">Mission Control</option><option value="playPause">Play / pause media</option><option value="volumeUp">Volume up</option><option value="volumeDown">Volume down</option><option value="mute">Mute / unmute</option></select></label>
+          <label>Top right<select data-action-for="tr"><option value="none">Do nothing</option><option value="desktopLeft">Previous desktop</option><option value="desktopRight">Next desktop</option><option value="missionControl">Mission Control</option><option value="playPause">Play / pause media</option><option value="volumeUp">Volume up</option><option value="volumeDown">Volume down</option><option value="mute">Mute / unmute</option></select></label>
+          <label>Bottom left<select data-action-for="bl"><option value="none">Do nothing</option><option value="desktopLeft">Previous desktop</option><option value="desktopRight">Next desktop</option><option value="missionControl">Mission Control</option><option value="playPause">Play / pause media</option><option value="volumeUp">Volume up</option><option value="volumeDown">Volume down</option><option value="mute">Mute / unmute</option></select></label>
+          <label>Bottom right<select data-action-for="br"><option value="none">Do nothing</option><option value="desktopLeft">Previous desktop</option><option value="desktopRight">Next desktop</option><option value="missionControl">Mission Control</option><option value="playPause">Play / pause media</option><option value="volumeUp">Volume up</option><option value="volumeDown">Volume down</option><option value="mute">Mute / unmute</option></select></label>
+        </div>
+        <label class="check"><input id="enableActions" type="checkbox">Enable Mac actions during live listening</label>
+        <label class="check"><input id="doubleTap" type="checkbox" checked>Require two matching taps, about 0.3–1.5 seconds apart</label>
+        <label for="testAction">Test an action without using the microphone</label><select id="testAction"><option value="none">Do nothing</option><option value="desktopLeft">Previous desktop</option><option value="desktopRight">Next desktop</option><option value="missionControl">Mission Control</option><option value="playPause">Play / pause media</option><option value="volumeUp">Volume up</option><option value="volumeDown">Volume down</option><option value="mute">Mute / unmute</option></select>
+        <div class="row"><button id="testMacAction">Test selected action</button></div>
+        <div id="nativeStatus" class="status" role="status" aria-live="polite">Mac actions are paused until you enable them.</div>
+        <p class="muted small" id="profileStatus">Training will be saved on this Mac.</p>
+      </section>
+      <section class="panel" aria-labelledby="testHeading">
+        <h2 id="testHeading">3. Test brand-new sounds</h2>
+        <p class="muted">Twenty mixed trials. These sounds are never added to training. Rejected corner taps count as misses.</p>
+        <div class="row"><button class="primary" id="startTest" disabled>Start fresh test</button><button id="nextTrial" disabled>Record this trial</button></div>
+        <div id="testPrompt" class="cue" hidden><div class="muted small" id="trialNumber"></div><div id="testCue"></div><p class="muted small" id="testInstruction"></p></div>
+        <div id="testStatus" class="status" role="status" aria-live="polite">Check your training to unlock this test.</div>
+        <div id="testResults" class="results"></div>
+        <p id="testConclusion" class="muted small">A training score alone cannot show whether this works on your Mac.</p>
+      </section>
+      <section class="panel" aria-labelledby="liveHeading">
+        <h2 id="liveHeading">4. Try live feedback</h2>
+        <p class="muted" id="liveHelp">Shows accepted taps on this page. Unfamiliar or ambiguous sounds are ignored.</p>
+        <div class="row"><button id="live" disabled>Start live feedback</button><button class="secondary" id="pauseLive" disabled>Pause</button></div>
+        <div id="liveResult" aria-live="polite">Not trained</div>
+        <div id="liveReason" class="muted small">No sounds are being classified.</div>
+        <div class="screen" aria-hidden="true"><span class="caption" id="screenCaption">PAGE FEEDBACK ONLY</span><i class="dot tl" data-dot="tl"></i><i class="dot tr" data-dot="tr"></i><i class="dot bl" data-dot="bl"></i><i class="dot br" data-dot="br"></i></div>
+        <div class="row"><button id="copyResults" class="secondary">Copy results</button></div>
+        <p id="copyStatus" class="muted small"></p>
+        <details id="summaryDetails"><summary>Results text</summary><textarea id="summaryText" readonly aria-label="Results to copy"></textarea></details>
+      </section>
+    </div>
+  </div>
+  <footer><p id="privacyHelp">Microphone access starts only when you click Start. Processing stays in this tab; no audio files are saved or uploaded. Stop, close the page, or switch away to release the microphone. Training stays in memory for this session.</p><p id="footerHelp">Independent prototype, not an official LidTap release. Tap gently near the bezel. If the corners sound alike, the honest result is that microphone-only corner detection does not work reliably on this setup.</p></footer>
+</main>
+<script>
+/* NeoTap: microphone experiment. Independent implementation, MIT licensed. */
+(function (root) {
+  'use strict';
+  const RATE = 16000;
+  const FRAME = 128;
+  const WINDOW = 2048;
+  const PRE = 256;
+  const LABELS = ['tl', 'tr', 'bl', 'br', 'noise'];
+  const BANDS = [100, 220, 400, 700, 1100, 1600, 2300, 3200, 4400, 5800, 7600];
+  const mean = a => a.reduce((s, x) => s + x, 0) / Math.max(a.length, 1);
+  const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
+  const db = x => 20 * Math.log10(Math.max(x, 1e-8));
+  const rms = a => Math.sqrt(mean(Array.from(a, x => x * x)));
+
+  function powerSpectrum(samples) {
+    const n = samples.length;
+    if (n < 2 || (n & (n - 1))) throw new Error('FFT size must be a power of two.');
+    const re = Float64Array.from(samples, (x, i) => x * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / (n - 1))));
+    const im = new Float64Array(n);
+    for (let i = 1, j = 0; i < n; i++) {
+      let bit = n >> 1;
+      for (; j & bit; bit >>= 1) j ^= bit;
+      j ^= bit;
+      if (i < j) { const v = re[i]; re[i] = re[j]; re[j] = v; }
+    }
+    for (let size = 2; size <= n; size <<= 1) {
+      const angle = -2 * Math.PI / size;
+      const wr0 = Math.cos(angle), wi0 = Math.sin(angle);
+      for (let start = 0; start < n; start += size) {
+        let wr = 1, wi = 0;
+        for (let k = 0; k < size / 2; k++) {
+          const a = start + k, b = a + size / 2;
+          const vr = re[b] * wr - im[b] * wi;
+          const vi = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - vr; im[b] = im[a] - vi;
+          re[a] += vr; im[a] += vi;
+          const nextWr = wr * wr0 - wi * wi0;
+          wi = wr * wi0 + wi * wr0; wr = nextWr;
+        }
+      }
+    }
+    return Float64Array.from(re.subarray(0, n / 2), (v, i) => v * v + im[i] * im[i]);
+  }
+
+  function features(samples) {
+    if (samples.length !== WINDOW || Array.from(samples).some(x => !Number.isFinite(x))) return null;
+    const offset = mean(Array.from(samples));
+    const centered = Float64Array.from(samples, x => x - offset);
+    const energy = rms(centered);
+    if (energy < 1e-5) return null;
+    const peak = centered.reduce((a, x) => Math.max(a, Math.abs(x)), 0);
+    const normalized = Float64Array.from(centered, x => x / peak);
+    const spectrum = powerSpectrum(normalized);
+    const bands = [];
+    for (let j = 0; j < BANDS.length - 1; j++) {
+      let e = 0;
+      const first = Math.ceil(BANDS[j] * WINDOW / RATE);
+      const last = Math.min(spectrum.length, Math.ceil(BANDS[j + 1] * WINDOW / RATE));
+      for (let k = first; k < last; k++) e += spectrum[k];
+      bands.push(e);
+    }
+    const total = bands.reduce((a, x) => a + x, 0) + 1e-12;
+    const result = bands.map(e => Math.log10(e / total + 1e-6));
+    let crossings = 0;
+    for (let i = 1; i < normalized.length; i++) if ((normalized[i] >= 0) !== (normalized[i - 1] >= 0)) crossings++;
+    result.push(crossings / WINDOW * 4);
+    result.push(Math.log10(peak / energy));
+    const parts = [rms(centered.subarray(PRE, PRE + 256)), rms(centered.subarray(PRE + 256, PRE + 768)), rms(centered.subarray(PRE + 768))];
+    const all = parts.reduce((a, x) => a + x, 0) + 1e-10;
+    result.push(...parts.map(e => Math.log10(e / all + 1e-5)));
+    return result.every(Number.isFinite) ? result : null;
+  }
+
+  function validSample(s) {
+    return s && LABELS.includes(s.label) && Array.isArray(s.x) && s.x.length === 15 && s.x.every(x => Number.isFinite(x) && Math.abs(x) < 100);
+  }
+
+  function tapShape(samples, backgroundDb) {
+    if (samples.length !== WINDOW) return false;
+    const body = samples.subarray(PRE, PRE + 640);
+    const tail = samples.subarray(PRE + 1024);
+    let peak = 0;
+    for (const value of body) peak = Math.max(peak, Math.abs(value));
+    const bodyRms = rms(body);
+    const tailRms = rms(tail);
+    const floor = Math.pow(10, backgroundDb / 20);
+    // A sound must stand above room noise, have an impulse, and decay.
+    // This is only an acoustic filter; it cannot prove physical screen contact.
+    return bodyRms > Math.max(0.0004, floor * 3)
+      && peak / Math.max(bodyRms, 1e-8) >= 2.1
+      && tailRms < Math.max(bodyRms * 0.72, floor * 2.5);
+  }
+
+  function makeMetric(samples) {
+    const dims = samples[0].x.length;
+    const centers = Array.from({length: dims}, (_, i) => mean(samples.map(s => s.x[i])));
+    const scales = centers.map((c, i) => Math.max(0.15, Math.sqrt(mean(samples.map(s => (s.x[i] - c) ** 2)))));
+    return {distance(a, b) { return Math.sqrt(mean(a.map((v, i) => ((v - b[i]) / scales[i]) ** 2))); }};
+  }
+
+  class Model {
+    constructor(samples) {
+      if (!Array.isArray(samples) || !samples.every(validSample)) throw new Error('Invalid training measurements.');
+      if (!LABELS.every(k => samples.filter(s => s.label === k).length >= 4)) throw new Error('Every corner and Other sounds need at least four examples.');
+      this.samples = samples.map(s => ({label: s.label, x: s.x.slice()}));
+      this.metric = makeMetric(this.samples);
+      const distances = this.samples.map((s, i) => Math.min(...this.samples.filter((t, j) => j !== i && t.label === s.label).map(t => this.metric.distance(s.x, t.x))));
+      distances.sort((a, b) => a - b);
+      this.radius = Math.max(0.6, distances[Math.floor((distances.length - 1) * 0.9)] * 1.75);
+    }
+    predict(x) {
+      if (!validSample({label: 'tl', x})) return {label: null, reason: 'Invalid measurement'};
+      const neighbors = this.samples.map(s => ({label: s.label, distance: this.metric.distance(x, s.x)})).sort((a, b) => a.distance - b.distance);
+      const nearest = neighbors[0];
+      if (nearest.distance > this.radius) return {label: null, reason: 'Unfamiliar sound'};
+      const perLabel = LABELS.map(label => ({label, distance: neighbors.find(n => n.label === label).distance})).sort((a, b) => a.distance - b.distance);
+      if (perLabel[1].distance <= perLabel[0].distance * 1.18 + 0.04) return {label: null, reason: 'Corners sound too similar'};
+      const votes = Object.fromEntries(LABELS.map(k => [k, 0]));
+      for (const n of neighbors.slice(0, 3)) votes[n.label]++;
+      const winner = LABELS.slice().sort((a, b) => votes[b] - votes[a])[0];
+      if (votes[winner] < 2 || winner !== nearest.label) return {label: null, reason: 'Uncertain match'};
+      return {label: winner, distance: nearest.distance, reason: winner === 'noise' ? 'Other sound' : 'Matched saved taps'};
+    }
+    static check(samples) {
+      const byLabel = Object.fromEntries(LABELS.map(k => [k, {correct: 0, total: 0, rejected: 0}]));
+      for (let i = 0; i < samples.length; i++) {
+        const heldOut = samples[i];
+        const training = samples.filter((_, j) => j !== i);
+        const guess = new Model(training).predict(heldOut.x);
+        const score = byLabel[heldOut.label];
+        score.total++;
+        const right = heldOut.label === 'noise' ? (!guess.label || guess.label === 'noise') : guess.label === heldOut.label;
+        if (right) score.correct++;
+        if (!guess.label) score.rejected++;
+      }
+      return byLabel;
+    }
+  }
+
+  class Detector {
+    constructor(onTap, onLevel, onBaseline) {
+      this.onTap = onTap; this.onLevel = onLevel; this.onBaseline = onBaseline;
+      this.thresholdDb = 12; this.baseDb = -65;
+      this.requireImpulse = true;
+      this.cooldownSeconds = 0.52;
+      this.reset();
+    }
+    reset() {
+      this.ring = new Float32Array(WINDOW * 2); this.write = 0; this.total = 0;
+      this.pending = null; this.cooldown = 0; this.previousDb = -100;
+      this.partial = new Float32Array(FRAME); this.partialCount = 0;
+      this.calibrating = true; this.quietFrames = []; this.quietSamples = 0;
+    }
+    push(input) {
+      for (const v of input) {
+        this.partial[this.partialCount++] = v;
+        if (this.partialCount === FRAME) { this.frame(this.partial); this.partialCount = 0; }
+      }
+    }
+    frame(frame) {
+      const level = db(rms(frame));
+      const threshold = Math.max(-65, this.baseDb + this.thresholdDb);
+      const start = this.total;
+      for (const v of frame) { this.ring[this.write] = v; this.write = (this.write + 1) % this.ring.length; this.total++; }
+      if (this.calibrating) {
+        this.quietFrames.push(level); this.quietSamples += frame.length;
+        if (this.quietSamples >= RATE * 3) {
+          this.quietFrames.sort((a, b) => a - b);
+          this.baseDb = clamp(this.quietFrames[Math.floor(this.quietFrames.length * 0.65)], -90, -12);
+          this.calibrating = false; this.quietFrames = [];
+          if (this.onBaseline) this.onBaseline(this.baseDb);
+        }
+      } else {
+        if (this.pending && this.total >= this.pending.end) {
+          const samples = new Float32Array(WINDOW);
+          for (let i = 0; i < WINDOW; i++) samples[i] = this.ring[(this.pending.start + i) % this.ring.length];
+          this.pending = null;
+          const vector = features(samples);
+          if (vector && (!this.requireImpulse || tapShape(samples, this.baseDb)) && this.onTap) this.onTap(vector, {peakDb: level, samples: this.total});
+          samples.fill(0);
+        }
+        if (!this.pending && this.total > this.cooldown && level > threshold && level > this.previousDb + 4 && this.total >= PRE + FRAME) {
+          this.pending = {start: start - PRE, end: start - PRE + WINDOW};
+          this.cooldown = this.total + Math.round(RATE * this.cooldownSeconds);
+        }
+      }
+      this.previousDb = level;
+      if (this.onLevel) this.onLevel(level, threshold, this.calibrating ? this.quietSamples / (RATE * 3) : 1);
+    }
+  }
+  class Downsampler {
+    constructor(inputRate, emit) {
+      if (!Number.isFinite(inputRate) || inputRate < RATE) throw new Error('Audio sample rate is too low.');
+      this.inputRate = inputRate; this.emit = emit;
+      this.phase = 0; this.sum = 0; this.count = 0;
+      this.buffer = new Float32Array(512); this.used = 0; this.outputCount = 0;
+    }
+    push(input) {
+      for (const value of input) {
+        this.sum += value; this.count++; this.phase += RATE;
+        if (this.phase >= this.inputRate) {
+          this.phase -= this.inputRate;
+          this.buffer[this.used++] = this.sum / this.count;
+          this.sum = 0; this.count = 0; this.outputCount++;
+          if (this.used === this.buffer.length) {
+            const complete = this.buffer; this.buffer = new Float32Array(512); this.used = 0;
+            this.emit(complete);
+          }
+        }
+      }
+    }
+  }
+  const api = {RATE, FRAME, WINDOW, LABELS, features, Model, Detector, Downsampler, powerSpectrum, validSample, tapShape};
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.NeoTapCore = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+
+</script>
+<script>
+(function () {
+  'use strict';
+  const C = window.NeoTapCore;
+  const $ = id => document.getElementById(id);
+  const nativeHandler = window.webkit?.messageHandlers?.neo || null;
+  const nativeApp = !!nativeHandler;
+  const sendNative = message => { if (nativeHandler) nativeHandler.postMessage(message); };
+  const names = {tl:'Top left', tr:'Top right', bl:'Bottom left', br:'Bottom right', noise:'Other sounds'};
+  const state = {
+    selected:'tl', samples:[], model:null, check:null, test:null, mode:'idle',
+    ready:false, pending:false, token:0, armAt:0, lastKey:0, stream:null,
+    context:null, source:null, filter:null, processor:null, silent:null, detector:null,
+    armTimer:null, flashTimer:null, lastLevel:0, audioSettings:null, captureKind:null,
+    pendingSound:null, nativeProfileReady:false, lastNativeMode:null, nativeActionCount:0, accessibility:false
+  };
+  const counts = () => Object.fromEntries(C.LABELS.map(k => [k,state.samples.filter(s => s.label === k).length]));
+  const enough = () => C.LABELS.every(k => counts()[k] >= 8);
+  const text = (id, value) => { $(id).textContent = value; };
+  function clearTimers() { clearTimeout(state.armTimer); state.armTimer = null; }
+  function controls() {
+    const n = counts();
+    const capturing = state.mode === 'train' || state.mode === 'trial' || state.mode === 'review';
+    $('startMic').disabled = !!state.stream || state.pending;
+    $('stopMic').disabled = !state.stream && !state.pending;
+    $('quietAgain').disabled = !state.ready || capturing;
+    for (const button of document.querySelectorAll('[data-label]')) {
+      button.disabled = !state.ready || capturing;
+      button.setAttribute('aria-pressed', String(button.dataset.label === state.selected));
+      const key = button.dataset.label;
+      text('count-' + key, n[key] + ' / 8 saved examples');
+    }
+    text('record', 'Record one ' + names[state.selected].toLowerCase() + ' example');
+    $('record').disabled = !state.ready || capturing || n[state.selected] >= 8;
+    $('cancel').disabled = !capturing;
+    $('resetLabel').disabled = !state.ready || capturing || !n[state.selected];
+    $('clearAll').disabled = capturing || !state.samples.length;
+    $('buildModel').disabled = !enough() || capturing;
+    $('startTest').disabled = !state.model || !state.ready || capturing;
+    $('nextTrial').disabled = !state.test || state.test.index >= state.test.queue.length || !state.ready || capturing;
+    $('live').disabled = !state.model || !state.ready || capturing || state.mode === 'live';
+    $('pauseLive').disabled = state.mode !== 'live';
+    $('trainingProgress').style.width = Math.min(100,state.samples.length / 40 * 100) + '%';
+    $('micBadge').classList.toggle('on', !!state.stream);
+    text('micBadgeText', state.pending ? 'Waiting for permission' : state.stream ? 'Microphone on' : 'Microphone off');
+    $('keepSound').disabled = !state.pendingSound;
+    $('discardSound').disabled = !state.pendingSound;
+    $('soundReview').hidden = !state.pendingSound;
+    if (!nativeApp && state.detector) state.detector.requireImpulse = state.mode === 'live' || ((state.mode === 'train' || state.mode === 'review') && state.selected !== 'noise') || (state.mode === 'trial' && state.test?.queue[state.test.index] !== 'noise');
+    if (nativeApp && state.lastNativeMode !== state.mode) {
+      const mode = state.mode === 'review' ? 'train' : state.mode;
+      state.lastNativeMode = state.mode; sendNative({type:'mode',mode});
+    }
+  }
+  function cancelCapture(message) {
+    clearTimers(); state.mode = 'idle'; state.armAt = Infinity; state.pendingSound = null;
+    if (message) text('trainingStatus',message);
+    controls();
+  }
+  function invalidate() {
+    state.model = null; state.check = null; state.test = null;
+    $('testPrompt').hidden = true; $('testResults').replaceChildren();
+    text('testStatus','Check your training to unlock this test.');
+    text('testConclusion','A training score alone cannot show whether this works on your Mac.');
+    text('practiceResult',enough() ? 'Ready for the training check.' : 'All four corners and Other sounds need eight examples each.');
+    text('liveResult','Not trained'); text('liveReason','No sounds are being classified.');
+    for (const dot of document.querySelectorAll('[data-dot]')) dot.classList.remove('active');
+  }
+  function onLevel(level, threshold, progress) {
+    const now = performance.now();
+    if (now - state.lastLevel < 90) return;
+    state.lastLevel = now;
+    $('levelFill').style.width = Math.min(100,Math.max(0,(level + 90) / 80 * 100)) + '%';
+    $('thresholdMark').style.left = Math.min(100,Math.max(0,(threshold + 90) / 80 * 100)) + '%';
+    text('levelLabel', Math.round(level) + ' dBFS · trigger ' + Math.round(threshold) + ' dBFS');
+    if (state.detector?.calibrating) text('micStatus','Measuring room noise… ' + Math.min(3,Math.floor(progress * 3)) + ' / 3 seconds. Stay quiet.');
+  }
+  function onBaseline(base) {
+    state.ready = true; state.armAt = performance.now() + 600;
+    text('micStatus','Room measured. Ready for gentle taps.' + (base > -30 ? ' This room is fairly loud; a quieter room may help.' : ''));
+    text('trainingStatus',state.samples.length ? 'Training is still here. Continue or redo a corner.' : 'Choose a corner, then click Record.');
+    controls();
+  }
+  function acceptSound(x) {
+    const now = performance.now();
+    if (!state.ready || now < state.armAt) return;
+    const currentLabel = state.mode === 'trial' ? state.test?.queue[state.test.index] : state.selected;
+    if (now - state.lastKey < 320 && !(state.mode === 'train' && currentLabel === 'noise') && !(state.mode === 'trial' && currentLabel === 'noise')) return;
+    if (state.mode === 'train') {
+      state.pendingSound = {label:state.selected,x:x.slice()}; state.mode='review';
+      clearTimers();
+      text('reviewPrompt',state.selected === 'noise' ? 'Was that an ordinary sound you want to teach NeoTap to ignore?' : 'Did you just tap the actual ' + names[state.selected].toLowerCase() + ' display corner?');
+      text('trainingStatus','One sound candidate captured. Nothing has been saved. Choose Keep only if it was your intended example, or Discard.');
+      controls(); return;
+    } else if (state.mode === 'trial') {
+      const expected = currentLabel;
+      const guess = state.model.predict(x);
+      const correct = expected === 'noise' ? (!guess.label || guess.label === 'noise') : guess.label === expected;
+      state.test.trials.push({expected,predicted:guess.label,correct,reason:guess.reason});
+      state.test.index++; state.mode = 'idle';
+      text('testStatus',(correct ? 'Correct. ' : 'Miss. ') + 'Heard: ' + (guess.label ? names[guess.label] : 'uncertain / ignored') + '. ' + guess.reason + '.');
+      renderTest(); controls();
+    } else if (state.mode === 'live') {
+      showGuess(state.model.predict(x));
+    }
+  }
+  function saveTrainingSound(sample) {
+    if(state.mode!=='review' || state.pendingSound!==sample || !C.validSample(sample) || counts()[sample.label]>=8)return;
+    clearTimers();
+    state.samples.push(sample); state.pendingSound=null;
+    const n=counts()[sample.label]; state.mode='idle'; state.armAt=Infinity;
+    text('trainingStatus',names[sample.label] + ': saved ' + n + ' / 8. Click Record when you are ready for the next example.');
+    if(n>=8) {
+      clearTimers();state.mode='idle';const next=C.LABELS.find(k=>counts()[k]<8);
+      if(next)state.selected=next;
+      text('trainingStatus',names[sample.label] + ' complete. ' + (next?'Next: '+names[next]+'. Click Record when ready.':'All examples saved. Click Check my training.'));
+    }
+    saveNativeProfile(); controls();
+  }
+  function saveNativeProfile() {
+    if(!nativeApp || !state.nativeProfileReady)return;
+    const mapping={};for(const select of document.querySelectorAll('[data-action-for]'))mapping[select.dataset.actionFor]=select.value;
+    sendNative({type:'profile',profile:{version:1,samples:state.samples,trained:!!state.model,threshold:Number($('threshold').value),mapping,actionsEnabled:$('enableActions').checked,doubleTap:$('doubleTap').checked}});
+  }
+  function showGuess(guess) {
+    clearTimeout(state.flashTimer);
+    for (const dot of document.querySelectorAll('[data-dot]')) dot.classList.toggle('active',dot.dataset.dot === guess.label);
+    text('liveResult',guess.label && guess.label !== 'noise' ? names[guess.label] : 'Ignored');
+    text('liveReason',guess.reason + (nativeApp?'. Mac actions follow your action settings.':'. Feedback stays on this page.'));
+    state.flashTimer = setTimeout(() => { for (const dot of document.querySelectorAll('[data-dot]')) dot.classList.remove('active'); },700);
+  }
+  function arm(mode) {
+    clearTimers(); state.mode = mode; state.armAt = performance.now() + 1200;
+    if (mode === 'train') text('trainingStatus','Get ready… one sound candidate will be captured after one second. Saving always needs Keep.');
+    else text('testStatus','Get ready… make the requested sound after one second.');
+    state.armTimer = setTimeout(() => {
+      if (state.mode !== mode) return;
+      if (mode === 'train') text('trainingStatus',state.selected === 'noise' ? 'Make one ordinary sound: type, talk briefly, or make a normal desk noise. Review it before saving.' : 'Tap the actual ' + names[state.selected].toLowerCase() + ' display corner once, gently. Review it before saving.');
+      else text('testStatus','Listening for this trial. Make one ' + (state.test.queue[state.test.index] === 'noise' ? 'ordinary non-screen sound.' : 'gentle tap.'));
+    },1200);
+    controls();
+  }
+  function renderTest() {
+    const test = state.test;
+    if (!test) return;
+    const done = test.index >= test.queue.length;
+    $('testPrompt').hidden = done;
+    if (!done) {
+      const expected = test.queue[test.index];
+      text('trialNumber','Trial ' + (test.index + 1) + ' / ' + test.queue.length);
+      text('testCue',names[expected]);
+      text('testInstruction',expected === 'noise' ? 'Click Record this trial, wait one second, then type a few keys, speak, or make an ordinary desk noise.' : 'Click Record this trial, wait one second, then gently tap this corner of the actual display.');
+    }
+    const container = $('testResults'); container.replaceChildren();
+    for (const label of C.LABELS) {
+      const trials = test.trials.filter(t => t.expected === label);
+      const row = document.createElement('div'); row.className = 'result-row';
+      const a = document.createElement('span'), b = document.createElement('span');
+      a.textContent = names[label]; b.textContent = trials.filter(t => t.correct).length + ' / ' + trials.length + (label === 'noise' ? ' safely ignored' : ' recognized');
+      row.append(a,b); container.append(row);
+    }
+    if (done) {
+      const cornerTrials = test.trials.filter(t => t.expected !== 'noise');
+      const right = cornerTrials.filter(t => t.correct).length;
+      const unwanted = test.trials.filter(t => t.expected === 'noise' && !t.correct).length;
+      const observed = right >= 14 && unwanted === 0;
+      text('testConclusion',observed ? 'Promising on this test: ' + right + ' / 16 corners recognized, with all 4 other sounds ignored. Repeat in a new session before relying on it.' : 'Not reliable enough on this test: ' + right + ' / 16 corners recognized; ' + unwanted + ' / 4 other sounds mistaken for a corner. Try retraining, or treat microphone-only corner detection as unsuitable for this setup.');
+    } else text('testConclusion','Fresh examples only. ' + test.trials.length + ' / 20 trials complete.');
+    updateSummary();
+  }
+  function updateSummary() {
+    const summary = {
+      app:nativeApp?'NeoTap Mac 0.3.0':'NeoTap microphone experiment 0.3.0',
+      trainingAutoSave:false,
+      trainingConfirmation:'one Record attempt, then explicit Keep or Discard',
+      model:'sound features + conservative nearest-neighbor classifier',
+      actualNeoTestPerformed:!!state.test?.trials.length,
+      completeFreshTest:!!state.test && state.test.trials.length === 20,
+      trainingExamples:counts(),
+      heldOutTrainingCheck:state.check,
+      freshTrials:state.test?.trials || [],
+      roomNoiseDbFS:state.detector ? Math.round(state.detector.baseDb) : null,
+      thresholdAboveNoiseDb:Number($('threshold').value),
+      inputSampleRate:state.context?.sampleRate || state.audioSettings?.sampleRate || null,
+      browserAudioProcessing:state.audioSettings ? {echoCancellation:state.audioSettings.echoCancellation,noiseSuppression:state.audioSettings.noiseSuppression,autoGainControl:state.audioSettings.autoGainControl} : null,
+      controlsMacApps:nativeApp && state.nativeActionCount>0,
+      nativeApp,
+      macActionRequestsSent:state.nativeActionCount,
+      audioSaved:false
+    };
+    $('summaryText').value = JSON.stringify(summary,null,2);
+    return $('summaryText').value;
+  }
+  function errorMessage(error) {
+    if (error?.name === 'NotAllowedError' || error?.name === 'PermissionDeniedError') return 'Microphone permission was not granted. Allow this page to use the microphone in your browser and try Start again. If Safari blocks this local file, open it in Chrome or serve the folder on localhost.';
+    if (error?.name === 'NotFoundError') return 'No microphone was found. Connect or select the Neo’s built-in microphone in macOS Sound settings.';
+    if (error?.name === 'NotReadableError') return 'The browser could not open the microphone. Close another app using it, then try again.';
+    return 'Could not start the microphone: ' + (error?.message || String(error));
+  }
+  async function stopMic(message) {
+    state.token++; state.pending = false; state.ready = false; state.mode = 'idle'; clearTimers();
+    const stream = state.stream; state.stream = null;
+    state.pendingSound=null;
+    if (nativeApp) sendNative({type:'stop'});
+    if (stream && !stream.native) for (const track of stream.getTracks()) { track.onended = null; track.stop(); }
+    if (state.processor?.port) { state.processor.port.onmessage = null; state.processor.port.close(); }
+    if (state.processor) state.processor.onaudioprocess = null;
+    for (const key of ['source','filter','processor','silent']) {
+      try { state[key]?.disconnect(); } catch (_) { /* Already disconnected. */ }
+      state[key] = null;
+    }
+    const context = state.context; state.context = null;
+    if (context && context.state !== 'closed') { try { await context.close(); } catch (_) { /* Already closed. */ } }
+    state.detector?.ring?.fill(0); state.detector?.partial?.fill(0);
+    text('micStatus',message || 'Microphone stopped. Training remains in this tab.');
+    text('liveReason','Microphone is off.'); $('levelFill').style.width = '0%'; controls();
+  }
+  async function startMic() {
+    if (state.pending || state.stream) return;
+    if (nativeApp) {
+      state.pending=true; controls(); text('micStatus','Waiting for macOS microphone permission…'); sendNative({type:'start'}); return;
+    }
+    if (!navigator.mediaDevices?.getUserMedia) {
+      text('micStatus','Microphone capture is unavailable here. Open this HTML file directly in a current desktop browser, or serve its folder from localhost. It cannot listen from a chat preview.'); return;
+    }
+    const token = ++state.token;
+    state.pending = true; controls(); text('micStatus','Waiting for your browser’s microphone permission…');
+    let context = null;
+    try {
+      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+      if (!AudioContextClass) throw new Error('This browser does not support Web Audio.');
+      context = new AudioContextClass(); state.context = context;
+      await context.resume();
+      const stream = await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1},video:false});
+      if (token !== state.token) { stream.getTracks().forEach(t => t.stop()); if (context.state !== 'closed') await context.close(); return; }
+      state.stream = stream; state.pending = false; state.audioSettings = stream.getAudioTracks()[0].getSettings();
+      stream.getAudioTracks()[0].onended = () => stopMic('Microphone access ended. Click Start to reconnect.');
+      state.detector = new C.Detector(acceptSound,onLevel,onBaseline);
+      state.detector.thresholdDb = Number($('threshold').value);
+      state.source = context.createMediaStreamSource(stream);
+      state.filter = context.createBiquadFilter(); state.filter.type = 'lowpass'; state.filter.frequency.value = 7000; state.filter.Q.value = 0.707;
+      state.source.connect(state.filter);
+      state.silent = context.createGain(); state.silent.gain.value = 0;
+      if (context.audioWorklet && typeof window.AudioWorkletNode === 'function') {
+        let url = null;
+        try {
+          const source = 'const RATE = ' + C.RATE + '; const Downsampler = ' + C.Downsampler.toString() + '; class NeoCapture extends AudioWorkletProcessor { constructor() { super(); this.down = new Downsampler(sampleRate, block => this.port.postMessage(block, [block.buffer])); } process(inputs) { const input = inputs[0]?.[0]; if (input) this.down.push(input); return true; } } registerProcessor("neo-capture", NeoCapture);';
+          url = URL.createObjectURL(new Blob([source],{type:'text/javascript'}));
+          await context.audioWorklet.addModule(url);
+          if (token !== state.token) return;
+          state.processor = new AudioWorkletNode(context,'neo-capture',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+          state.processor.port.onmessage = event => { if (state.stream && event.data instanceof Float32Array) state.detector.push(event.data); };
+          state.captureKind = 'AudioWorklet';
+        } catch (error) {
+          if (token !== state.token) return;
+          state.processor = null;
+        } finally { if (url) URL.revokeObjectURL(url); }
+      }
+      if (token !== state.token) return;
+      if (!state.processor) {
+        if (typeof context.createScriptProcessor !== 'function') throw new Error('Audio capture is not supported by this browser.');
+        const down = new C.Downsampler(context.sampleRate,block => state.detector.push(block));
+        state.processor = context.createScriptProcessor(1024,1,1);
+        state.processor.onaudioprocess = event => { if (state.stream) down.push(event.inputBuffer.getChannelData(0)); event.outputBuffer.getChannelData(0).fill(0); };
+        state.captureKind = 'Compatible fallback';
+      }
+      state.filter.connect(state.processor); state.processor.connect(state.silent); state.silent.connect(context.destination);
+      text('micStatus','Measuring room noise… stay quiet for three seconds.'); controls();
+    } catch (error) {
+      if (token !== state.token) return;
+      await stopMic(errorMessage(error));
+    }
+  }
+
+  $('startMic').addEventListener('click',startMic);
+  $('stopMic').addEventListener('click',() => stopMic());
+  $('quietAgain').addEventListener('click',() => {
+    cancelCapture(); state.ready = false;
+    if(nativeApp){state.detector.calibrating=true;sendNative({type:'quiet'});}else state.detector.reset();
+    text('micStatus','Measuring the room again… stay quiet for three seconds.'); controls();
+  });
+  $('threshold').addEventListener('input',() => {
+    const value = Number($('threshold').value);
+    text('thresholdValue',value + ' dB above room noise');
+    if (state.detector) state.detector.thresholdDb = value;
+    saveNativeProfile();
+  });
+  $('zones').addEventListener('click',event => {
+    const button = event.target.closest('[data-label]');
+    if (!button || button.disabled) return;
+    cancelCapture(); state.selected = button.dataset.label;
+    text('trainingStatus','Selected ' + names[state.selected] + '. Click Record when ready.'); controls();
+  });
+  $('record').addEventListener('click',() => { if (state.ready && counts()[state.selected] < 8) { invalidate(); arm('train'); } });
+  $('cancel').addEventListener('click',() => { cancelCapture('Recording canceled. Saved examples are still here.'); text('testStatus','Recording canceled. The current trial has not been scored.'); });
+  $('keepSound').addEventListener('click',()=>{if(state.pendingSound)saveTrainingSound(state.pendingSound);});
+  $('discardSound').addEventListener('click',()=>{if(!state.pendingSound)return;cancelCapture('Discarded. Nothing was saved. Click Record when you are ready to try again.');});
+  $('resetLabel').addEventListener('click',() => {
+    state.samples = state.samples.filter(s => s.label !== state.selected); invalidate(); saveNativeProfile(); cancelCapture('Selected sound cleared. Click Record to teach it again.');
+  });
+  $('clearAll').addEventListener('click',() => { state.samples = []; state.selected = 'tl'; invalidate(); saveNativeProfile(); cancelCapture('Training cleared.'); });
+  $('buildModel').addEventListener('click',() => {
+    cancelCapture();
+    try {
+      state.model = new C.Model(state.samples); state.check = C.Model.check(state.samples);
+      const corners = C.LABELS.filter(k => k !== 'noise').map(k => state.check[k]);
+      const right = corners.reduce((a,x) => a+x.correct,0), total = corners.reduce((a,x) => a+x.total,0);
+      const noise = state.check.noise;
+      text('practiceResult','Training check: ' + right + ' / ' + total + ' corner taps recognized, ' + noise.correct + ' / ' + noise.total + ' other sounds ignored. Each example was predicted without training on that example. Use the fresh test next.');
+      text('testStatus','Ready. Start a fresh test to find out whether new taps are recognizable.');
+      text('liveResult','Ready to test'); saveNativeProfile(); updateSummary(); controls();
+    } catch (error) { text('practiceResult',error.message); }
+  });
+  $('startTest').addEventListener('click',() => {
+    cancelCapture();
+    const queue = C.LABELS.flatMap(k => Array(4).fill(k));
+    for (let i=queue.length-1;i>0;i--) { const j=Math.floor(Math.random()*(i+1)); [queue[i],queue[j]]=[queue[j],queue[i]]; }
+    state.test = {queue,index:0,trials:[]};
+    text('testStatus','Trial ready. Click Record this trial, then wait one second before making the sound.'); renderTest(); controls();
+  });
+  $('nextTrial').addEventListener('click',() => { if (state.test && state.test.index < state.test.queue.length && state.ready) arm('trial'); });
+  $('live').addEventListener('click',() => {
+    if (!state.model || !state.ready) return;
+    clearTimers(); state.mode='live'; state.armAt=performance.now()+1200;
+    text('liveResult','Listening'); text('liveReason',nativeApp?'Try gentle taps. Enabled Mac actions run after a recognized gesture.':'After one second, try gentle taps. This only changes the dots on this page.'); controls();
+  });
+  $('pauseLive').addEventListener('click',() => { cancelCapture(); text('liveResult','Paused'); text('liveReason','Microphone remains on; click Stop microphone to release it.'); });
+  $('copyResults').addEventListener('click',async () => {
+    const result = updateSummary();
+    try { await navigator.clipboard.writeText(result); text('copyStatus','Results copied. No audio is included.'); }
+    catch (_) { $('summaryDetails').open=true; $('summaryText').focus(); $('summaryText').select(); text('copyStatus','Press ⌘C to copy the selected results.'); }
+  });
+  window.addEventListener('keydown',() => { state.lastKey=performance.now(); });
+  document.addEventListener('visibilitychange',() => { if (!nativeApp && document.hidden && state.stream) stopMic('Microphone stopped because you switched away. Click Start when you return.'); });
+  window.addEventListener('pagehide',() => { if (state.stream || state.pending) stopMic(); });
+  if(nativeApp) {
+    $('nativeActions').hidden=false;
+    $('testAction').value='missionControl';
+    text('introText','Train gentle taps with your built-in microphone, then map them to Mac actions. Listening continues from the menu bar when this window is hidden. Sound-based corner detection remains experimental.');
+    text('liveHelp','Enable Mac actions, then start live listening. Use the menu bar icon to pause or quit.');
+    text('screenCaption','MAC ACTIONS WHEN ENABLED');
+    text('privacyHelp','Microphone access starts only when you click Start. Audio is processed on this Mac; no audio files are saved or uploaded. Training measurements and action settings are saved locally. Pause or quit from the menu bar to stop listening.');
+    text('footerHelp','Independent app, not an official LidTap release. Closing the window keeps the menu bar app running. It starts paused each time it launches. Tap gently near the bezel; room noise can still resemble a tap.');
+    for(const input of [$('enableActions'),$('doubleTap'),...document.querySelectorAll('[data-action-for]')])input.addEventListener('change',saveNativeProfile);
+    $('allowMacControl').addEventListener('click',()=>sendNative({type:'accessibility'}));
+    $('testMacAction').addEventListener('click',()=>sendNative({type:'testAction',action:$('testAction').value}));
+    window.NeoTapNativeReceive=event=>{
+      if(!event||typeof event.type!=='string')return;
+      switch(event.type) {
+        case 'profile': {
+          const p=event.profile;
+          if(!p||!Array.isArray(p.samples)||!p.samples.every(C.validSample))return;
+          state.samples=p.samples.map(s=>({label:s.label,x:s.x.slice()}));
+          state.model=p.trained?new C.Model(state.samples):null;
+          $('threshold').value=String(p.threshold);text('thresholdValue',p.threshold+' dB above room noise');
+          $('enableActions').checked=p.actionsEnabled===true;$('doubleTap').checked=p.doubleTap!==false;
+          for(const select of document.querySelectorAll('[data-action-for]'))select.value=p.mapping[select.dataset.actionFor];
+          state.nativeProfileReady=true;text('trainingStatus',state.samples.length?'Saved training loaded. Review or continue it here.':'Start the microphone to teach your taps.');
+          if(state.model){text('practiceResult','Saved classifier loaded. You can run a fresh test or start live listening.');text('testStatus','Saved training is ready for a fresh test.');text('liveResult','Ready');}
+          controls();break;
+        }
+        case 'waiting':state.pending=true;controls();break;
+        case 'started':
+          state.pending=false;state.ready=false;state.stream={native:true};state.detector={baseDb:-65,calibrating:true};state.audioSettings={sampleRate:event.sampleRate};
+          state.mode=event.live?'live':'idle';text('micStatus','Measuring room noise… stay quiet for three seconds.');controls();break;
+        case 'baseline':state.detector.baseDb=event.base;state.detector.calibrating=false;onBaseline(event.base);break;
+        case 'level':onLevel(event.level,event.threshold,event.progress);break;
+        case 'features':if(Array.isArray(event.features))acceptSound(event.features);break;
+        case 'stopped':state.pending=false;state.ready=false;state.stream=null;state.mode='idle';state.pendingSound=null;clearTimers();text('micStatus',event.message||'Microphone paused.');controls();break;
+        case 'accessibility':state.accessibility=event.allowed===true;text('macAccess',state.accessibility?'Mac control allowed':'Mac control needs Accessibility permission');break;
+        case 'actionPending':text('nativeStatus','Recognized '+names[event.label]+'. Tap the same corner again within 1.5 seconds.');break;
+        case 'actionSent':state.nativeActionCount++;text('nativeStatus','Sent: '+(event.name||event.action));break;
+        case 'actionBlocked':case 'error':text('nativeStatus',event.message||'Action was not sent.');break;
+        case 'saved':text('profileStatus','Training and settings saved on this Mac.');break;
+      }
+    };
+    sendNative({type:'ready'});
+  }
+  controls(); updateSummary();
+})();
+
+</script>
+</body>
+</html>

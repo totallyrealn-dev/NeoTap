@@ -1,0 +1,5 @@
+.local-signing/
+__pycache__/
+*.pem
+*.key
+release-output/
